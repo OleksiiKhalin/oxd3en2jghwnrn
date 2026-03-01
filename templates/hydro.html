@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+    <h2>a) Iron Gate Hydro Power Plant Production Model (Linear)</h2>
+
+    <p>
+        This tool predicts daily electricity production based on river inflow
+        using a linear regression model.
+    </p>
+
+    <h3>Linear Regression Model</h3>
+
+    <p><strong>Model formula:</strong></p>
+    <p style="font-size:18px;">
+        y = {{ k }} · x + {{ n }}
+    </p>
+
+    <p><strong>Model Interpretation:</strong></p>
+    <ul>
+        <li>
+            <strong>Slope (k = {{ k }}):</strong>
+            Each additional 1 m³/s of river inflow increases daily production
+            by approximately {{ k }} MWh/day.
+        </li>
+        <li>
+            <strong>Intercept (n = {{ n }}):</strong>
+            The theoretical production when inflow is zero.
+        </li>
+        <li>
+            <strong>R² = {{ r2 }}:</strong>
+            Indicates how well the linear model explains the variability in production.
+            Values close to 1 indicate strong linear correlation.
+        </li>
+    </ul>
+
+
+    <input
+        type="number"
+        id="inflow"
+        placeholder="Enter river inflow (m³/s)"
+        min="0"
+        step="any"
+    >
+    <button onclick="calculate()">Calculate</button>
+
+    <h3 id="result" style="display:none;"></h3>
+
+    <canvas id="chart" style="display:none;"></canvas>
+</div>
+
+<div class="container">
+    <h2>b) Non-Linear Model Comparison</h2>
+
+    <h3>Model Performance (R²)</h3>
+
+    <ul>
+        {% for model in poly_models.all_models %}
+            <li>
+                Degree {{ model.degree }} →
+                R² = {{ model.r2 | round(5) }}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <h3>Best Model</h3>
+
+    <p>
+        Degree {{ poly_models.best_model.degree }}
+        (R² = {{ poly_models.best_model.r2 | round(5) }})
+    </p>
+
+    <h3>Best Model Formula</h3>
+
+    <p style="font-size:18px;">
+        y =
+        {% set coeffs = poly_models.best_model.coefficients %}
+        {% set degree = poly_models.best_model.degree %}
+
+        {% for c in coeffs %}
+            {% set power = degree - loop.index0 %}
+
+            {% if c >= 0 and not loop.first %} + {% endif %}
+            {% if c < 0 %} - {% endif %}
+
+            {{ c | abs | round(4) }}
+
+            {% if power > 1 %}
+                · x<sup>{{ power }}</sup>
+            {% elif power == 1 %}
+                · x
+            {% endif %}
+        {% endfor %}
+    </p>
+
+    <input
+        type="number"
+        id="inflow_nl"
+        placeholder="Enter river inflow (m³/s)"
+        min="{{ x_min }}"
+        max="{{ x_max }}"
+    >
+    <p style="font-size:14px; color:gray;">
+        Allowed range: {{ x_min | round(2) }} – {{ x_max | round(2) }} m³/s
+    </p>
+    <button onclick="calculateNL()">Predict (Best Model)</button>
+
+    <h3 id="result_nl" style="display:none;"></h3>
+    <canvas id="chart_nl" style="display:none;"></canvas>
+</div>
+
+<div class="container">
+    <h2>c) Daily Forecasting Process for Hydro Production</h2>
+
+    <p>
+        The main idea why the analysts will need to forecast daily energy production is to understand the volumes of energy that can be traded,
+        or this information can be used to understand the total power balance of the company.
+        The data sources can be: hydrological and meteorological data such as precipitation forecasts, temperature forecasts (especially for snowmelt modeling),
+        upstream reservoir levels, soil saturation levels, and historical inflow patterns.
+        These inputs can be obtained from national meteorological institutes, hydrological services, or specialized weather forecast providers via API services.
+        And then used for the short-term forecasts of river inflow to estimate energy production for the next few days (D+1 to D+7).
+        Also important to consider: day-ahead prices, month ahead, gas imports data, etc. The data can be scraped and stored into the central database of the company for easy access.
+        But he answer will depend on the real needs your analysts face, currently the question is too general.
+    </p>
+</div>
+
+<div class="container">
+    <h2>d) Factors Influencing Electricity Prices</h2>
+
+    <p>
+        Electricity prices on wholesale markets are primarily determined by marginal production costs.
+        In European markets, natural gas prices have historically been a key driver (at least before the 2022 that predictor was a case, but now the price is a black box).
+        Due to switch from russian gas I expect the prices to increase as the more expensive but more secure LNG gas will be purchased by EU.
+        Additionally, on a global level the US energy stance on EU tends to scrutinize, thus it may affect LNG deliveries from that direction.
+    </p>
+</div>
+
+<!-- PASS DATA FROM FLASK TO JS -->
+<script>
+    const HYDRO_DATA = {
+        x: {{ x_data | tojson }},
+        y: {{ y_data | tojson }},
+        linear_k: {{ k }},
+        linear_n: {{ n }},
+        poly_models: {{ poly_models | tojson }},
+        x_min: {{ x_min }},
+        x_max: {{ x_max }}
+    };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/hydro.js') }}"></script>
+
+{% endblock %}

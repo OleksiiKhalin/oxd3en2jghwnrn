@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Energy Analytics Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+
+<header>
+    <a href="/hydro"><button>Hydro Model</button></a>
+    <a href="/market"><button>Market Analysis</button></a>
+    <a href="/price-scenarios"><button>Price Scenarios</button></a>
+</header>
+
+{% block content %}{% endblock %}
+
+</body>
+</html>

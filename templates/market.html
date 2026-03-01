@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+
+    <h2>Energy Market Analysis 2019</h2>
+
+    <label>Select Date Range:</label>
+    <input type="text" id="dateRange">
+
+    <button onclick="loadChart()">Load</button>
+
+    <div id="chartsSection" style="display: none;">
+
+        <h3>Generation Mix</h3>
+        <canvas id="generationChart"></canvas>
+
+        <h3>Demand</h3>
+        <canvas id="demandChart"></canvas>
+
+        <h3>Price</h3>
+        <canvas id="priceChart"></canvas>
+
+    </div>
+</div>
+
+
+<!-- DATA QUALITY CHECK -->
+<div class="container">
+    <h2>Data Quality Report</h2>
+
+    <p><strong>Date time column fix</strong></p>
+
+    <p>
+        The task is more difficult than it initially appears, because the timestamp column has no timezone specified.
+        During DST transitions, a timestamp can be ambiguous (October duplicate hour) or even nonexistent (March missing hour).
+        Additionally, the dataset MAY contain missing hours, and resolving such issues properly requires a
+        timezone-aware UTC column. In this case, the problem might seem like overengineering, but when working with
+        important data, edge cases must be handled carefully. Thus, it was needed to write an automatic checker for such cases.
+    </p>
+
+    <p><strong>Total Hours Fixed:</strong> {{ fix_info.total_fixed_hours }}</p>
+
+    {% if fix_info.missing_hours_fixed %}
+        <p><strong>Missing Values Fixed (ffill applied):</strong></p>
+        <div class="scroll-box">
+            <ul>
+                {% for ts in fix_info.missing_hours_fixed %}
+                    <li>{{ ts }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if fix_info.zero_generation_hours_fixed %}
+        <p><strong>Zero Generation Hours Fixed (ffill applied):</strong></p>
+        <div class="scroll-box">
+            <ul>
+                {% for ts in fix_info.zero_generation_hours_fixed %}
+                    <li>{{ ts }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if fix_info.duplicates_removed %}
+    <p><strong>Duplicate Timestamps Removed:</strong>
+       {{ fix_info.total_duplicates_removed }}
+    </p>
+
+    <div class="scroll-box">
+        <ul>
+            {% for ts in fix_info.duplicates_removed %}
+                <li>{{ ts }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+</div>
+
+<!-- A) BASELOAD -->
+<div class="container">
+    <h2>a) Baseload Product 2019</h2>
+
+    <p><strong>Definition:</strong> Arithmetic mean of hourly prices.</p>
+
+    <p><strong>Year 2019 Baseload:</strong> {{ baseload_year }} €/MWh</p>
+
+    <h3>Monthly Baseload</h3>
+    <ul>
+        {% for m, val in baseload_month.items() %}
+        <li>Month {{ m }} → {{ val }} €/MWh</li>
+        {% endfor %}
+    </ul>
+
+</div>
+
+<!-- B) PEAKLOAD -->
+<div class="container">
+    <h2>b) Monthly Peakload 2019</h2>
+
+    <p>Criteria: 8:00–20:00, Monday–Friday</p>
+
+    <ul>
+        {% for m, val in peakload_month.items() %}
+        <li>Month {{ m }} → {{ val }} €/MWh</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- C) TOTAL PRODUCTION -->
+<div class="container">
+    <h2>c) Total Production 2019</h2>
+
+    <ul>
+        {% for plant, val in production_totals.items() %}
+        <li>{{ plant }} → {{ val }} MWh</li>
+        {% endfor %}
+    </ul>
+
+    <p><strong>Total Consumption of Consumer X:</strong> {{ consumption_total }} MWh</p>
+</div>
+
+<!-- D) AVERAGE PRODUCTION -->
+<div class="container">
+    <h2>d) Average Hourly Production 2019</h2>
+
+    <ul>
+        {% for plant, val in production_avg.items() %}
+        <li>{{ plant }} → {{ val }} MWh</li>
+        {% endfor %}
+    </ul>
+
+    <p><strong>Average value of power consumed by Consumer X:</strong> {{ consumption_avg }} EUR/MWh</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+<!-- Flatpickr -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+let picker;
+
+document.addEventListener("DOMContentLoaded", function () {
+    picker = flatpickr("#dateRange", {
+        mode: "range",
+
+        // Backend format (safe)
+        dateFormat: "Y-m-d",
+
+        // Display format (EU)
+        altInput: true,
+        altFormat: "d.m.Y",
+
+        defaultDate: ["{{ default_start }}", "{{ default_end }}"],
+        minDate: "{{ min_date }}",
+        maxDate: "{{ max_date }}",
+
+        locale: {
+            firstDayOfWeek: 1
+        }
+    });
+});
+</script>
+<script src="{{ url_for('static', filename='js/market.js') }}"></script>
+
+{% endblock %}

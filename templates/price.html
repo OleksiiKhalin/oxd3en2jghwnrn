@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container">
+    <h2>a) Expected Value on 1.4.2020</h2>
+    <p>
+        Expected price of the product on 1.4.2020:
+    </p>
+    <h3>{{ expected_value }} €/MWh</h3>
+</div>
+
+<div class="container">
+    <h2>b) Profit of Perfect Foresight Algorithm (Scenario #77)</h2>
+    <p>
+        Profit achieved by the algorithm:
+    </p>
+    <h3>{{ scenario_77_profit }} €/MWh</h3>
+</div>
+
+<div class="container">
+    <h2>Trading Simulation</h2>
+
+    <label>Select Scenario:</label>
+    <select id="scenarioSelect">
+        {% for name in scenario_names %}
+            <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+    </select>
+
+    <canvas id="scenarioChart"></canvas>
+
+    <h3>Live Profit: <span id="liveProfit">0</span> €/MWh</h3>
+
+    <button id="simulationBtn" onclick="toggleSimulation()">Start Simulation</button>
+    <button id="resetBtn" onclick="resetSimulation()" style="display:none;">
+        Reset Simulation
+    </button>
+</div>
+
+<div class="container">
+    <h2>c) Most Profitable Scenario</h2>
+    <p>
+        Best scenario for the algorithm:
+    </p>
+    <h3>{{ best_scenario }}</h3>
+    <p>
+        Profit: {{ best_profit }} €/MWh
+    </p>
+</div>
+
+<div class="container">
+    <h2>d) Value of Call Option (Strike 55 €/MWh)</h2>
+    <p>
+        The call option value is calculated by taking all scenario prices on 1.4.2020
+        and computing max(Price − 55, 0) for each scenario.
+        The final value represents the average payoff across all scenarios,
+        assuming equal probabilities.
+    </p>
+    <p>
+        Expected payoff of the option:
+    </p>
+    <h3>{{ option_value }} €/MWh</h3>
+</div>
+
+<script>
+    window.scenarios = {{ scenarios_dict | tojson }};
+    window.labels = {{ scenario_dates | tojson }};
+    window.tradingDetails = {{ trading_details | tojson }};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+<script src="{{ url_for('static', filename='js/price.js') }}"></script>
+
+{% endblock %}
